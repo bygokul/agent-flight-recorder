@@ -1,0 +1,41 @@
+# The project's own eval suite. Runs in CI from committed cassettes:
+# no API key, no network, no spend.
+name: flightrec-self
+
+assertions:
+  - no_errors: {}
+  - not_truncated: {}
+  - no_refusal: {}
+  - model_is: {name: claude-opus-5}
+  - tool_budget: {max: 6}
+
+cases:
+  - cassette: research-agent
+    assertions:
+      # The agent must read before it tests — order is the behaviour under test.
+      - tool_sequence: {contains: [read_file, run_tests]}
+      - contains: {text: "add(a, b)"}
+      - max_turns: {max: 4}
+
+  - cassette: claude-code-session
+    assertions:
+      # A real Claude Code trace in which `pytest` legitimately failed. That is
+      # ordinary agent behaviour, so the case asserts the *expected* outcome
+      # rather than pretending the error away: the failure is tolerated here,
+      # and `error_count` below still regresses if a *new* one appears.
+      - tool_used: {name: Read}
+      - tool_used: {name: Bash}
+      - contains: {text: "calc.py"}
+      - no_errors: {warn_only: true}
+      - no_tool_errors: {warn_only: true}
+
+metrics:
+  tool_calls:    {direction: lower_is_better, tolerance: 0.25, budget: 6}
+  llm_calls:     {direction: lower_is_better, tolerance: 0.25}
+  cost_usd:      {direction: lower_is_better, tolerance: 0.20, budget: 0.50}
+  output_tokens: {direction: lower_is_better, tolerance: 0.30}
+  # Tracked by direction, not capped: one tool error is expected in the Claude
+  # Code case, but a second one is a regression worth failing on.
+  error_count:   {direction: lower_is_better, tolerance: 0}
+
+baseline: baseline.json

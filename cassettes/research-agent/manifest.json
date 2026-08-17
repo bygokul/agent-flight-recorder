@@ -1,0 +1,16 @@
+{
+  "content_hash": "fe79b912198fb4e85cd8cc25bbf4701d93612b9dfe44429ea3e15d918a40c205",
+  "format_version": 1,
+  "kind": "interactive",
+  "labels": {
+    "http_libraries": "httpx"
+  },
+  "model": "claude-opus-5",
+  "name": "research-agent",
+  "provider": "anthropic",
+  "recorded_at": "2026-08-17T12:00:00Z",
+  "recorder_version": "0.1.0",
+  "redactions": 0,
+  "source": "transport",
+  "wall_duration_ms": 0
+}

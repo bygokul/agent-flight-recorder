@@ -1,0 +1,114 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONHASHSEED: "0"
+
+jobs:
+  test:
+    name: test (py${{ matrix.python }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.11", "3.12", "3.13"]
+        include:
+          - os: macos-latest
+            python: "3.12"
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - run: uv python install ${{ matrix.python }}
+      - run: uv sync --frozen --all-extras --dev
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Format check
+        run: uv run ruff format --check .
+
+      - name: Types
+        run: uv run mypy
+
+      # No secrets are configured on this job. If anything in the suite reached
+      # a provider, it would fail here rather than quietly costing money.
+      - name: Tests
+        run: uv run pytest -q --cov=flightrec --cov-report=term-missing
+
+  self-eval:
+    name: eval (the tool gates itself)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - run: uv sync --frozen --dev
+
+      # Cassettes are committed, so this needs no key and no network.
+      - name: Cassette integrity and secret scan
+        run: uv run afr verify all
+
+      - name: Run the eval suite
+        run: uv run afr eval evals/agent-suite.yaml --summary
+
+      - name: Cost report
+        run: uv run afr cost all >> "$GITHUB_STEP_SUMMARY"
+
+  offline-proof:
+    name: replay works with no network
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - run: uv sync --frozen --dev
+
+      # The project's central claim, asserted rather than described: replay the
+      # committed cassette with the provider host blackholed. If any call
+      # escaped to the network, this step fails.
+      - name: Blackhole the provider and replay
+        run: |
+          echo "127.0.0.9 api.anthropic.com api.openai.com" | sudo tee -a /etc/hosts
+          ANTHROPIC_BASE_URL=https://api.anthropic.com \
+          ANTHROPIC_API_KEY=definitely-not-a-real-key \
+            uv run python examples/research_agent.py --replay cassettes/research-agent
+
+  build:
+    name: build wheel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - run: uv build
+      - name: Install the wheel into a clean venv and use it
+        run: |
+          uv venv /tmp/clean
+          VIRTUAL_ENV=/tmp/clean uv pip install dist/*.whl
+          /tmp/clean/bin/afr version
+          # The injected sitecustomize must ship inside the wheel.
+          test -f "$(/tmp/clean/bin/python -c 'import flightrec._bootstrap as b; print(b.__path__[0])')/sitecustomize.py"
+          /tmp/clean/bin/afr ls
+      - uses: actions/upload-artifact@v5
+        with:
+          name: dist
+          path: dist/

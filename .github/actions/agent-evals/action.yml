@@ -1,0 +1,85 @@
+name: Agent evals
+description: >
+  Replay committed agent cassettes, run an eval suite, and fail the build on
+  assertion failures or metric regressions. Needs no API key and makes no
+  network calls.
+
+inputs:
+  suite:
+    description: Path to the eval suite YAML.
+    required: true
+  cassettes:
+    description: Directory holding the committed cassettes.
+    required: false
+    default: cassettes
+  baseline:
+    description: Baseline JSON. Defaults to the one the suite names.
+    required: false
+    default: ""
+  fail-on-regression:
+    description: >
+      Fail the build when a tracked metric regresses. Set to "false" while you
+      learn the noise floor — assertion failures still fail the build.
+    required: false
+    default: "true"
+  comment:
+    description: Post the scorecard as a PR comment.
+    required: false
+    default: "true"
+
+outputs:
+  passed:
+    description: '"true" when assertions passed and no metric regressed.'
+    value: ${{ steps.run.outputs.passed }}
+  report:
+    description: Path to the generated Markdown report.
+    value: ${{ steps.run.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - id: run
+      shell: bash
+      run: |
+        set +e
+        report="$RUNNER_TEMP/agent-evals.md"
+        args=(eval "${{ inputs.suite }}" --root "${{ inputs.cassettes }}" --md "$report" --summary)
+        [ -n "${{ inputs.baseline }}" ] && args+=(--baseline "${{ inputs.baseline }}")
+        [ "${{ inputs.fail-on-regression }}" = "false" ] && args+=(--warn-only)
+
+        afr "${args[@]}"
+        code=$?
+        set -e
+
+        echo "report=$report" >> "$GITHUB_OUTPUT"
+        # 0 clean · 1 assertions failed · 2 metrics regressed
+        if [ "$code" -eq 0 ]; then
+          echo "passed=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "passed=false" >> "$GITHUB_OUTPUT"
+        fi
+        exit "$code"
+
+    - name: Comment on the pull request
+      if: ${{ always() && inputs.comment == 'true' && github.event_name == 'pull_request' }}
+      uses: actions/github-script@v7
+      with:
+        script: |
+          const fs = require('fs');
+          const path = '${{ steps.run.outputs.report }}';
+          if (!fs.existsSync(path)) return;
+          const body = fs.readFileSync(path, 'utf8');
+          const marker = '<!-- agent-flight-recorder -->';
+
+          // Update the existing comment rather than adding one per push, so a
+          // busy PR does not accumulate a wall of stale scorecards.
+          const { data: comments } = await github.rest.issues.listComments({
+            ...context.repo, issue_number: context.issue.number,
+          });
+          const mine = comments.find(c => c.body?.includes(marker));
+          const payload = `${marker}\n${body}`;
+          if (mine) {
+            await github.rest.issues.updateComment({ ...context.repo, comment_id: mine.id, body: payload });
+          } else {
+            await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body: payload });
+          }

@@ -1,0 +1,82 @@
+{
+  "cases": {
+    "claude-code-session": {
+      "cache_read_tokens": {
+        "value": 44514.0
+      },
+      "cost_usd": {
+        "value": 0.086087
+      },
+      "distinct_tools": {
+        "value": 2.0
+      },
+      "duration_ms": {
+        "value": 4310.0
+      },
+      "error_count": {
+        "value": 1.0
+      },
+      "final_length": {
+        "value": 46.0
+      },
+      "input_tokens": {
+        "value": 50500.0
+      },
+      "llm_calls": {
+        "value": 4.0
+      },
+      "output_tokens": {
+        "value": 161.0
+      },
+      "tool_calls": {
+        "value": 2.0
+      },
+      "tool_error_count": {
+        "value": 1.0
+      },
+      "total_tokens": {
+        "value": 50661.0
+      }
+    },
+    "research-agent": {
+      "cache_read_tokens": {
+        "value": 1172.0
+      },
+      "cost_usd": {
+        "value": 0.008646
+      },
+      "distinct_tools": {
+        "value": 2.0
+      },
+      "duration_ms": {
+        "value": 0.0
+      },
+      "error_count": {
+        "value": 0.0
+      },
+      "final_length": {
+        "value": 92.0
+      },
+      "input_tokens": {
+        "value": 2166.0
+      },
+      "llm_calls": {
+        "value": 3.0
+      },
+      "output_tokens": {
+        "value": 103.0
+      },
+      "tool_calls": {
+        "value": 2.0
+      },
+      "tool_error_count": {
+        "value": 0.0
+      },
+      "total_tokens": {
+        "value": 2269.0
+      }
+    }
+  },
+  "created_at": "2026-08-17T19:42:58Z",
+  "suite": "flightrec-self"
+}

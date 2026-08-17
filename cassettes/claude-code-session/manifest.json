@@ -1,0 +1,24 @@
+{
+  "agent": "claude-code",
+  "content_hash": "91b2cfbd931f1a42213af6f14dac6f46aacefa7d4e5a8a3949f869c1a74ed75d",
+  "format_version": 1,
+  "kind": "observed",
+  "labels": {
+    "available_tools": "4",
+    "claude_code_version": "2.1.233",
+    "ingested_from": "claude_code_session.jsonl",
+    "num_turns": "3",
+    "permissionMode": "default",
+    "reported_cost_usd": "0.076936",
+    "result": "success",
+    "session_id": "sess-abc"
+  },
+  "model": "claude-opus-5",
+  "name": "claude-code-session",
+  "provider": "anthropic",
+  "recorded_at": "2026-08-17T12:00:00Z",
+  "recorder_version": "0.1.0",
+  "redactions": 0,
+  "source": "claude-code",
+  "wall_duration_ms": 4310
+}
