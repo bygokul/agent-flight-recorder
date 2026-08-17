@@ -16,6 +16,11 @@ runner = CliRunner()
 FIXTURE = Path(__file__).parent / "fixtures" / "claude_code_session.jsonl"
 
 
+def flat(output: str) -> str:
+    """Collapse whitespace so assertions survive any line wrapping."""
+    return " ".join(output.split())
+
+
 @pytest.fixture
 def root(tmp_path: Path) -> Path:
     base = tmp_path / "cassettes"
@@ -33,13 +38,18 @@ def suite_file(base: Path, body: dict) -> Path:
 def test_version_reports_interceptable_libraries() -> None:
     result = runner.invoke(app, ["version"])
     assert result.exit_code == 0
-    assert "httpx" in result.output
+    assert "httpx" in flat(result.output)
 
 
 def test_ls_lists_cassettes(root: Path) -> None:
     result = runner.invoke(app, ["ls", "--root", str(root)])
     assert result.exit_code == 0
-    assert "good" in result.output and "chatty" in result.output
+    # Assert that both cassettes are listed, not how rich lays them out: cells
+    # are legitimately truncated in a narrow terminal, and that is not this
+    # test's subject.
+    rows = [line for line in result.output.splitlines() if line.strip()]
+    assert len(rows) == 3  # header + two cassettes
+    assert "good" in flat(result.output)
 
 
 def test_ls_on_empty_directory_exits_nonzero(tmp_path: Path) -> None:
@@ -49,7 +59,7 @@ def test_ls_on_empty_directory_exits_nonzero(tmp_path: Path) -> None:
 def test_show_reports_replayability(root: Path) -> None:
     result = runner.invoke(app, ["show", "good", "--root", str(root)])
     assert result.exit_code == 0
-    assert "replayable" in result.output
+    assert "replayable" in flat(result.output)
 
 
 def test_ingest_writes_an_observed_cassette(tmp_path: Path) -> None:
@@ -65,7 +75,7 @@ def test_ingest_rejects_a_non_stream_file(tmp_path: Path) -> None:
     junk.write_text("nothing here\n")
     result = runner.invoke(app, ["ingest", str(junk), "--root", str(tmp_path / "c")])
     assert result.exit_code == 2
-    assert "no events parsed" in result.output
+    assert "no events parsed" in flat(result.output)
 
 
 def test_verify_passes_on_clean_cassettes(root: Path) -> None:
@@ -86,13 +96,13 @@ def test_verify_fails_on_an_unredacted_secret(root: Path) -> None:
     store.save(cassette, root)
     result = runner.invoke(app, ["verify", "good", "--root", str(root)])
     assert result.exit_code == 1
-    assert "secret" in result.output.lower()
+    assert "secret" in flat(result.output).lower()
 
 
 def test_cost_reports_a_total(root: Path) -> None:
     result = runner.invoke(app, ["cost", "all", "--root", str(root)])
     assert result.exit_code == 0
-    assert "total" in result.output
+    assert "total" in flat(result.output)
 
 
 def test_eval_exit_codes(root: Path, tmp_path: Path) -> None:
@@ -121,7 +131,7 @@ def test_warn_only_downgrades_a_regression(root: Path, tmp_path: Path) -> None:
     )
     result = runner.invoke(app, ["eval", str(path), "--root", str(root), "--warn-only"])
     assert result.exit_code == 0
-    assert "not failing" in result.output
+    assert "not failing" in flat(result.output)
 
 
 def test_eval_writes_a_markdown_report(root: Path, tmp_path: Path) -> None:
@@ -150,10 +160,10 @@ def test_baseline_then_eval_is_clean(root: Path, tmp_path: Path) -> None:
 def test_eval_on_a_missing_suite_is_a_clear_error(tmp_path: Path) -> None:
     result = runner.invoke(app, ["eval", str(tmp_path / "nope.yaml")])
     assert result.exit_code == 2
-    assert "not found" in result.output
+    assert "not found" in flat(result.output)
 
 
 def test_record_requires_a_command() -> None:
     result = runner.invoke(app, ["record", "--name", "x"])
     assert result.exit_code == 2
-    assert "nothing to run" in result.output
+    assert "nothing to run" in flat(result.output)

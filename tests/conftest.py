@@ -21,6 +21,18 @@ EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
 sys.path.insert(0, str(EXAMPLES))
 
 
+@pytest.fixture(autouse=True)
+def _wide_terminal(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Pin the render width so CLI assertions don't depend on the terminal.
+
+    Rich wraps to the detected width, so a phrase like "not found" splits across
+    a line break on a narrow CI terminal and a substring assertion fails there
+    but passes locally. Pinning the width removes that whole class of flake.
+    """
+    monkeypatch.setenv("COLUMNS", "200")
+    monkeypatch.setenv("TERM", "dumb")
+
+
 @pytest.fixture
 def usage() -> TokenUsage:
     return TokenUsage(

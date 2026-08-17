@@ -39,7 +39,9 @@ app = typer.Typer(
     add_completion=False,
 )
 out = Console()
-err = Console(stderr=True)
+# soft_wrap: error and status lines are grepped by humans and by CI, and a
+# phrase split across a terminal-width line break is a phrase nobody can match.
+err = Console(stderr=True, soft_wrap=True)
 
 RootOpt = Annotated[Path, typer.Option("--root", "-r", help="Cassette directory")]
 DEFAULT_ROOT = Path("cassettes")
