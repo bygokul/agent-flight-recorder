@@ -2,7 +2,7 @@
 
 **Make LLM agents testable.** Record an agent's model calls to a cassette, replay them deterministically with no network and no API key, and fail the build when the agent's behaviour regresses.
 
-[![CI](https://github.com/GokulRaj2210/agent-flight-recorder/actions/workflows/ci.yml/badge.svg)](https://github.com/GokulRaj2210/agent-flight-recorder/actions/workflows/ci.yml)
+[![CI](https://github.com/bygokul/agent-flight-recorder/actions/workflows/ci.yml/badge.svg)](https://github.com/bygokul/agent-flight-recorder/actions/workflows/ci.yml)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
 ![License MIT](https://img.shields.io/badge/license-MIT-green)
 
@@ -55,7 +55,7 @@ afr eval evals/agent-suite.yaml
 ### In CI
 
 ```yaml
-- uses: GokulRaj2210/agent-flight-recorder/.github/actions/agent-evals@main
+- uses: bygokul/agent-flight-recorder/.github/actions/agent-evals@main
   with:
     suite: evals/agent-suite.yaml
     fail-on-regression: true   # set false while you learn the noise floor
@@ -188,7 +188,7 @@ Any assertion takes `warn_only: true` to report without failing.
 ## Development
 
 ```bash
-git clone https://github.com/GokulRaj2210/agent-flight-recorder && cd agent-flight-recorder
+git clone https://github.com/bygokul/agent-flight-recorder && cd agent-flight-recorder
 uv sync
 uv run pytest -q          # 127 tests
 uv run ruff check .
@@ -217,7 +217,7 @@ No job has a `secrets:` block, so a test that reached a provider would fail rath
 
 ## Why this exists
 
-Project 2 in a series on making AI agents dependable. The first, [cartograph-mcp](https://github.com/GokulRaj2210/cartograph-mcp), gives agents a structural map of a codebase so they stop grepping blindly. This one asks the next question: once an agent is doing real work, how do you know when it gets worse?
+Project 2 in a series on making AI agents dependable. The first, [cartograph-mcp](https://github.com/bygokul/cartograph-mcp), gives agents a structural map of a codebase so they stop grepping blindly. This one asks the next question: once an agent is doing real work, how do you know when it gets worse?
 
 ## License
 
