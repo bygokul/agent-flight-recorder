@@ -39,25 +39,29 @@ That run happened with no API key, no network, and no spend.
 
 ## Quickstart
 
+Run the included regression suite with Git and [uv](https://docs.astral.sh/uv/).
+The first run downloads dependencies. The examples replay saved responses locally
+without a model API key. The PyPI package named `agent-flight-recorder` is a different project.
+
 ```bash
-uv tool install agent-flight-recorder   # or: pipx install agent-flight-recorder
-
-# 1. Record once, against your real provider.
-afr record -n research -- python my_agent.py
-
-# 2. Commit the cassette. Now the run is reproducible forever.
-git add cassettes/research && git commit -m "record research agent"
-
-# 3. Replay it offline, as often as you like.
-afr eval evals/agent-suite.yaml
+git clone https://github.com/bygokul/agent-flight-recorder.git
+cd agent-flight-recorder
+uv run --frozen --no-dev afr verify all
+uv run --frozen --no-dev afr eval evals/agent-suite.yaml --summary
 ```
 
+The first command after setup checks the saved recordings. The second reports
+which assertions passed and whether any tracked metrics regressed.
+
 ### In CI
+
+The action expects `afr` on the runner’s PATH. After setup in this checkout, the executable is in `.venv/bin`.
 
 ```yaml
 - uses: bygokul/agent-flight-recorder/.github/actions/agent-evals@main
   with:
     suite: evals/agent-suite.yaml
+    comment: false
     fail-on-regression: true   # set false while you learn the noise floor
 ```
 
@@ -190,7 +194,7 @@ Any assertion takes `warn_only: true` to report without failing.
 ```bash
 git clone https://github.com/bygokul/agent-flight-recorder && cd agent-flight-recorder
 uv sync
-uv run pytest -q          # 127 tests
+uv run pytest -q
 uv run ruff check .
 uv run mypy               # strict
 ```
